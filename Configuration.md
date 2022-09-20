@@ -110,3 +110,35 @@ For example, the `secure` upstream is a `hybrid` upstream defined as:
       - quad9
 ```
 It will concurrently query both upstreams named `cloudflare` and `quad9`. And yes! you can nest `hybrid` upstreams and dcompass is smart enough to figure out recursion in your definition.
+
+# Script section
+The script section allows you completely customize your workflow for every incoming query with no compromise on performance in [rune](rune-rs.github.io/) scripting language. The rune language is basically like Rust with erased types.
+
+There are few important predefined types that you may work with in the script:
+- `Message`: a DNS message. It has a lot of fields and associated functions that you can use to modify (almost) everything on it.
+- `Upstreams`: an interface to interact with the upstreams that you defined. You can use it to send queries to your upstream.
+- `QueryContext`: the context of the incoming query. For example, it includes the IP address of the client.
+- `Objects`: a map with string as key and `Utils` as value.
+
+And also `Result` and async functions are extensively used:
+- Every time a function or a field returns a `Result<T>`, where `T` is any type, you should use `?` operator to "unwrap" it. You shall see it in action later.
+- If the function you call is `async`, you should use `.await` to get the result. For example, you should call `async fn foo()` by `foo().await` instead of `foo()` only.
+
+dcompass calls on functions you define to route your query. Specifically, it
+1. calls `pub async fn init() -> Result<Objects>` to initialize your utils. If `init()` doesn't exist, it skips this part and use an empty `Objects`
+2. calls `pub async fn route(upstreams: Upstreams, inited: Objects, ctx: QueryContext, query: Message) -> Result<Message>` to route your message
+
+The reason for initializing your utils is to avoid repeatedly loading databases or other resources. You should initialize all your utils in `init` at once.
+
+## Utils
+There are mainly three util types:
+- `GeoIp`: A Geo IP database that helps you identify the IP's geographical origin.
+- `Domain`: A fast domain list that matches domain.
+- `IpCidr`: A fast IP CIDR list that matches IP address.
+In addition to that, we also have a function `pub fn blackhole(query: Message) -> Result<Message>` which generates a response that will inhibit the client from requesting again. It's often used to stop a QTYPE.
+
+And each util has many functions that help you to create and utilize them.
+### GeoIp
+- `pub fn create_default() -> Result<SealedGeoIp>`: create a GeoIp matcher from the builtin database.
+- `pub async fn from_path(path: &str) -> Result<SealedGeoIp>`: create a GeoIp matcher from the database at the path given.
+- `pub fn contains(geoip: &SealedGeoIp, ip: &IpAddr, country_code: &str) -> bool`: returns whether the given IP is from the country with the given country code.
