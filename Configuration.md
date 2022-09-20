@@ -97,7 +97,7 @@ In addition, each transport type has different options and details to be set.
 ### HTTPS
 - `uri` (REQUIRED): The URL of the DoH server. e.g. `https://cloudflare-dns.com/dns-query`
 - `addr` (REQUIRED): The IP address of the server. e.g. `1.1.1.1` for Cloudflare DNS.
-- `proxy` (OPTIONAL): The Proxy URL used to connect the upstream server. Supports HTTP and SOCKS5 proxy formats.
+- `proxy` (OPTIONAL): The Proxy URL used to connect the upstream server. Supports HTTP and SOCKS5 proxy formats like `socks5://[user:[passwd]]@[ip:[port]]`
 - `SNI` (OPTIONAL): whether to send Server Name Indication (SNI) when establishing TLS connection with the remote server **(default: false)**
 
 In addition to these transports, there is also a special transport type `hybrid`. The `hybrid` transport concurrently query the underlying `upstream`s specified.
