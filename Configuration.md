@@ -139,6 +139,24 @@ In addition to that, we also have a function `pub fn blackhole(query: Message) -
 
 And each util has many functions that help you to create and utilize them.
 ### GeoIp
-- `pub fn create_default() -> Result<SealedGeoIp>`: create a GeoIp matcher from the builtin database.
+- `pub fn create_default() -> Result<SealedGeoIp>`: create a GeoIp matcher from the builtin database. If the build doesn't contain a builtin database, it will error.
 - `pub async fn from_path(path: &str) -> Result<SealedGeoIp>`: create a GeoIp matcher from the database at the path given.
 - `pub fn contains(geoip: &SealedGeoIp, ip: &IpAddr, country_code: &str) -> bool`: returns whether the given IP is from the country with the given country code.
+
+To create a GeoIP matcher, typically you go with:
+```yaml
+pub async fn init() {
+  // Create other matchers...
+  let geoip = GeoIp::create_default()?;
+  // Or use specify a path
+  let geoip = GeoIp::from_path("/path/to/database").await?;
+  Ok(#{ "geoip": Utils::GeoIp(geoip) })
+}
+```
+
+### Domain
+- `pub fn new() -> Domain`
+- `pub async fn add_file(domain: mut Domain, path: &str) -> Result<Domain>`
+- `pub fn add_qname(domain: mut Domain, qname: Dname) -> Result<Domain>`
+- `pub fn seal(domain: Domain) -> SealedDomain`
+- `pub fn contains(domain: &SealedDomain, addr: IpAddr) -> bool`
